@@ -1,0 +1,72 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BETZONE | Sports Betting Demo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="navbar">
+    <h1>BET<span>ZONE</span></h1>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="auth.html">Login / Register</a>
+    </nav>
+</header>
+
+<main class="container">
+
+    <section class="hero">
+        <h2>WELCOME TO BETZONE</h2>
+        <p>Your sports entertainment demo platform</p>
+        <p>Practice with virtual money. No real betting.</p>
+    </section>
+
+    <section class="sports">
+        <h2>Choose a Sport</h2>
+        <div class="sport-buttons">
+            <button class="sport-btn active" data-sport="Football">Football</button>
+            <button class="sport-btn" data-sport="Basketball">Basketball</button>
+            <button class="sport-btn" data-sport="Tennis">Tennis</button>
+            <button class="sport-btn" data-sport="Rugby">Rugby</button>
+        </div>
+    </section>
+
+    <div class="layout">
+        <section class="matches">
+            <h2>Available Matches</h2>
+            <div id="matchList"></div>
+        </section>
+
+        <aside class="bet-slip">
+            <h2>My Bet Slip</h2>
+            <div id="slipItems">
+                <p>No selections yet.</p>
+            </div>
+
+            <p>Total Odds: <strong id="totalOdds">1.00</strong></p>
+
+            <label for="stake">Stake (KSh)</label>
+            <input type="number" id="stake" min="1" placeholder="Enter stake">
+
+            <p>Potential Return: KSh <strong id="potentialReturn">0.00</strong></p>
+
+            <button id="placeBet" type="button">Place Demo Bet</button>
+
+            <p id="betMessage"></p>
+        </aside>
+    </div>
+
+</main>
+
+<footer>
+    <p>BETZONE © 2026 | Demo platform only</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,329 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BETZONE Dashboard</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #0b141c;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    background: #14232d;
+    padding: 18px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #00d98b;
+}
+
+.logo {
+    font-size: 27px;
+    font-weight: bold;
+}
+
+.logo span { color: #00d98b; }
+
+button {
+    cursor: pointer;
+    border: none;
+    border-radius: 5px;
+    padding: 11px 15px;
+    font-weight: bold;
+}
+
+.logout {
+    background: #00d98b;
+    color: #07150f;
+}
+
+.container {
+    width: 92%;
+    max-width: 1200px;
+    margin: 25px auto;
+}
+
+.welcome {
+    background: linear-gradient(120deg, #123c35, #14232d);
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+}
+
+.balance {
+    color: #00e69a;
+    font-size: 25px;
+    font-weight: bold;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 22px;
+}
+
+.sports {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 22px;
+}
+
+.sports button {
+    background: #1d303d;
+    color: white;
+}
+
+.sports button.active,
+.sports button:hover {
+    background: #00d98b;
+    color: #06150e;
+}
+
+.match {
+    background: #172732;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 15px;
+}
+
+.match h3 { margin-top: 0; }
+
+.match-info {
+    color: #a9bac4;
+    font-size: 13px;
+}
+
+.odds {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.odds button {
+    flex: 1;
+    background: #263d49;
+    color: white;
+}
+
+.odds button:hover,
+.odds button.selected {
+    background: #00d98b;
+    color: #07150f;
+}
+
+.slip {
+    background: #172732;
+    border-radius: 10px;
+    padding: 20px;
+    height: fit-content;
+}
+
+.slip-item {
+    background: #263d49;
+    padding: 12px;
+    border-radius: 6px;
+    margin: 10px 0;
+}
+
+.slip input {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    background: #0b141c;
+    border: 1px solid #526875;
+    color: white;
+    border-radius: 5px;
+}
+
+.place {
+    width: 100%;
+    background: #00d98b;
+    color: #06150e;
+    margin-top: 12px;
+}
+
+.remove {
+    background: transparent;
+    color: #ff7777;
+    padding: 5px;
+}
+
+.notice {
+    color: #a9bac4;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+footer {
+    text-align: center;
+    color: #8497a3;
+    padding: 30px;
+}
+
+@media(max-width: 750px) {
+    .layout { grid-template-columns: 1fr; }
+    header { padding: 15px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">BET<span>ZONE</span></div>
+    <button class="logout" id="logoutBtn">LOG OUT</button>
+</header>
+
+<div class="container">
+
+    <section class="welcome">
+        <h2>Welcome, <span id="userName">Player</span>!</h2>
+        <p id="userEmail"></p>
+        <p>Your demo balance</p>
+        <div class="balance">KSh 10,000.00</div>
+    </section>
+
+    <div class="layout">
+
+        <main>
+            <h2>Sports</h2>
+
+            <div class="sports">
+                <button class="active" data-sport="Football">⚽ Football</button>
+                <button data-sport="Basketball">🏀 Basketball</button>
+                <button data-sport="Tennis">🎾 Tennis</button>
+                <button data-sport="Rugby">🏉 Rugby</button>
+            </div>
+
+            <h2 id="sportTitle">Football Matches</h2>
+
+            <div id="matches"></div>
+        </main>
+
+        <aside class="slip">
+            <h2>My Demo Bet Slip</h2>
+
+            <div id="slipItems">
+                <p class="notice">Select an odd to add it to your demo slip.</p>
+            </div>
+
+            <label for="stake">Demo stake (KSh)</label>
+            <input id="stake" type="number" min="1" placeholder="Enter stake">
+
+            <p>Combined odds: <strong id="totalOdds">1.00</strong></p>
+            <p>Potential demo return: <strong id="potential">KSh 0.00</strong></p>
+
+            <button class="place" id="placeBet">PLACE DEMO BET</button>
+
+            <p id="slipMessage" class="notice"></p>
+            <p class="notice">Demonstration only. No real money is accepted or wagered.</p>
+        </aside>
+
+    </div>
+</div>
+
+<footer>
+    BETZONE © 2026 | Sports Demo Platform
+</footer>
+
+<script>
+const user = JSON.parse(localStorage.getItem("betzoneCurrentUser") || "null");
+
+if (!user) {
+    window.location.href = "auth.html";
+} else {
+    document.getElementById("userName").textContent = user.name;
+    document.getElementById("userEmail").textContent = user.email;
+}
+
+document.getElementById("logoutBtn").onclick = function() {
+    localStorage.removeItem("betzoneCurrentUser");
+    window.location.href = "auth.html";
+};
+
+const sportsData = {
+    Football: [
+        {home:"Arsenal", away:"Chelsea", odds:[1.85,3.40,4.10]},
+        {home:"Liverpool", away:"Manchester City", odds:[2.40,3.20,2.60]},
+        {home:"Real Madrid", away:"Barcelona", odds:[2.10,3.30,2.90]}
+    ],
+    Basketball: [
+        {home:"Lakers", away:"Warriors", odds:[1.80,2.00]},
+        {home:"Celtics", away:"Bulls", odds:[1.55,2.30]}
+    ],
+    Tennis: [
+        {home:"Player A", away:"Player B", odds:[1.75,2.15]},
+        {home:"Player C", away:"Player D", odds:[1.90,1.90]}
+    ],
+    Rugby: [
+        {home:"Kenya", away:"South Africa", odds:[2.80,1.40]},
+        {home:"England", away:"France", odds:[1.85,2.00]}
+    ]
+};
+
+let currentSport = "Football";
+let slip = [];
+
+function renderMatches() {
+    const container = document.getElementById("matches");
+    document.getElementById("sportTitle").textContent = currentSport + " Matches";
+    container.innerHTML = "";
+
+    sportsData[currentSport].forEach((match, index) => {
+        const options = currentSport === "Football"
+            ? ["Home Win", "Draw", "Away Win"]
+            : ["Home Win", "Away Win"];
+
+        const card = document.createElement("div");
+        card.className = "match";
+
+        card.innerHTML = `
+            <p class="match-info">${currentSport} • DEMO FIXTURE</p>
+            <h3>${match.home} vs ${match.away}</h3>
+            <div class="odds">
+                ${match.odds.map((odd, i) => `
+                    <button data-index="${index}"
+                            data-outcome="${options[i]}"
+                            data-odd="${odd}">
+                        ${options[i]}<br>${odd.toFixed(2)}
+                    </button>
+                `).join("")}
+            </div>
+        `;
+
+        container.appendChild(card);
+    });
+}
+
+document.querySelectorAll("[data-sport]").forEach(button => {
+    button.addEventListener("click", function() {
+        currentSport = this.dataset.sport;
+
+        document.querySelectorAll("[data-sport]").forEach(b =>
+            b.classList.remove("active")
+        );
+
+        this.classList.add("active");
+        slip = [];
+        renderMatches();
+        renderSlip();
+    });
+});
+
+document.getElementById("matches").addEventListener("click", function(event) {
+    const button = event.target.closest("button[data-odd]");
+    if (!button) return;
+
+    const match = sportsData[currentSport][Number(button.dataset.index)];
+
+    slip = slip.filter(item => item.sport !== currentSport);
+

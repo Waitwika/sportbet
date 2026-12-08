@@ -1,0 +1,201 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BETZONE Login</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #0b151d;
+    color: white;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.container {
+    width: 360px;
+    max-width: 90%;
+    background: #182631;
+    padding: 30px;
+    border-radius: 15px;
+    text-align: center;
+}
+
+h1 {
+    font-size: 32px;
+}
+
+h1 span {
+    color: #00e58b;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    margin: 10px 0;
+    border: 1px solid #40515e;
+    border-radius: 7px;
+    background: #0b151d;
+    color: white;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 12px;
+    background: #00e58b;
+    color: #06130e;
+    border: none;
+    border-radius: 7px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+a {
+    color: #00e58b;
+    text-decoration: none;
+}
+
+#message {
+    color: #00e58b;
+    overflow-wrap: anywhere;
+}
+
+.hidden {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>BET<span>ZONE</span></h1>
+
+    <div id="loginSection">
+        <h2>Welcome Back</h2>
+
+        <form id="loginForm">
+            <input id="email" type="email"
+                   placeholder="Email address" required>
+
+            <input id="password" type="password"
+                   placeholder="Password" required>
+
+            <button type="submit">LOGIN</button>
+        </form>
+
+        <p>Don't have an account?
+            <a href="#" id="registerLink">Register</a>
+        </p>
+    </div>
+
+    <div id="registerSection" class="hidden">
+        <h2>Create Account</h2>
+
+        <form id="registerForm">
+            <input id="newName" placeholder="Full name" required>
+
+            <input id="newEmail" type="email"
+                   placeholder="Email address" required>
+
+            <input id="newPassword" type="password"
+                   placeholder="Password (minimum 6 characters)"
+                   minlength="6" required>
+
+            <button type="submit">CREATE ACCOUNT</button>
+        </form>
+
+        <p>Already registered?
+            <a href="#" id="loginLink">Login</a>
+        </p>
+    </div>
+
+    <p id="message"></p>
+
+    <p><a href="index.html">Back to Home</a></p>
+
+</div>
+
+<script>
+const loginSection = document.getElementById("loginSection");
+const registerSection = document.getElementById("registerSection");
+const message = document.getElementById("message");
+
+document.getElementById("registerLink").onclick = function(e) {
+    e.preventDefault();
+    loginSection.classList.add("hidden");
+    registerSection.classList.remove("hidden");
+    message.textContent = "";
+};
+
+document.getElementById("loginLink").onclick = function(e) {
+    e.preventDefault();
+    registerSection.classList.add("hidden");
+    loginSection.classList.remove("hidden");
+    message.textContent = "";
+};
+
+document.getElementById("registerForm").onsubmit = function(e) {
+    e.preventDefault();
+
+    const name = document.getElementById("newName").value.trim();
+    const email = document.getElementById("newEmail").value.trim();
+    const password = document.getElementById("newPassword").value;
+
+    const users = JSON.parse(localStorage.getItem("betzoneUsers") || "[]");
+
+    if (users.some(user => user.email === email)) {
+        message.textContent = "Email already registered!";
+        return;
+    }
+
+    users.push({name, email, password});
+    localStorage.setItem("betzoneUsers", JSON.stringify(users));
+
+    message.textContent = "Account created! Please log in.";
+
+    this.reset();
+    registerSection.classList.add("hidden");
+    loginSection.classList.remove("hidden");
+};
+
+document.getElementById("loginForm").onsubmit = function(e) {
+    e.preventDefault();
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    const users = JSON.parse(localStorage.getItem("betzoneUsers") || "[]");
+
+    const user = users.find(user =>
+        user.email === email && user.password === password
+    );
+
+    if (!user) {
+        message.textContent = "Incorrect email or password!";
+        return;
+    }
+
+    localStorage.setItem("betzoneCurrentUser", JSON.stringify({
+        name: user.name,
+        email: user.email
+    }));
+
+    window.location.href = "dashboard.html";
+};
+</script>
+
+</body>
+</html>

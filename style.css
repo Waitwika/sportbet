@@ -1,0 +1,228 @@
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #101820;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+.navbar {
+    background: #07110d;
+    padding: 20px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.navbar h1 {
+    color: white;
+}
+
+.navbar h1 span {
+    color: #00d084;
+}
+
+nav {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+}
+
+nav a:hover {
+    color: #00d084;
+}
+
+.container {
+    width: 90%;
+    max-width: 1200px;
+    margin: 30px auto;
+}
+
+.hero {
+    background: linear-gradient(120deg, #075b3c, #102820);
+    padding: 45px 25px;
+    text-align: center;
+    border-radius: 12px;
+    margin-bottom: 30px;
+}
+
+.hero h2 {
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+.hero p {
+    margin-top: 8px;
+}
+
+.sports {
+    margin-bottom: 25px;
+}
+
+.sports h2,
+.matches h2,
+.bet-slip h2 {
+    margin-bottom: 18px;
+}
+
+.sport-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-weight: bold;
+}
+
+.sport-btn {
+    background: #26352e;
+    color: white;
+}
+
+.sport-btn.active,
+.sport-btn:hover {
+    background: #00b879;
+    color: #07110d;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 25px;
+    align-items: start;
+}
+
+.match-card,
+.bet-slip {
+    background: #1b2924;
+    border: 1px solid #31463c;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+}
+
+.match-card h3 {
+    margin-bottom: 10px;
+}
+
+.match-card p {
+    color: #aebdb5;
+    margin-bottom: 15px;
+}
+
+.odds {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.odd-button {
+    background: #263d32;
+    color: white;
+    flex: 1;
+    min-width: 80px;
+}
+
+.odd-button:hover {
+    background: #00b879;
+    color: #07110d;
+}
+
+.bet-slip {
+    position: sticky;
+    top: 15px;
+}
+
+.slip-item {
+    background: #26352e;
+    padding: 12px;
+    border-radius: 7px;
+    margin-bottom: 12px;
+}
+
+.slip-item p {
+    margin-bottom: 7px;
+}
+
+.remove-selection {
+    background: #9b3030;
+    color: white;
+    padding: 7px 10px;
+}
+
+.bet-slip > p {
+    margin: 15px 0;
+}
+
+.bet-slip label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.bet-slip input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #50665a;
+    border-radius: 6px;
+    background: #101820;
+    color: white;
+    font-size: 16px;
+}
+
+#placeBet {
+    background: #00d084;
+    color: #07110d;
+    width: 100%;
+    margin-top: 10px;
+    font-size: 16px;
+}
+
+#placeBet:hover {
+    background: #00a86b;
+}
+
+#betMessage {
+    color: #00d084;
+    line-height: 1.5;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #aebdb5;
+}
+
+@media (max-width: 750px) {
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    .bet-slip {
+        position: static;
+    }
+
+    .hero h2 {
+        font-size: 24px;
+    }
+
+    .navbar {
+        justify-content: center;
+    }
+}
