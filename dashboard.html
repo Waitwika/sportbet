@@ -205,6 +205,7 @@ footer {
             </div>
 
             <h2 id="sportTitle">Football Matches</h2>
+            <p id="feedStatus" class="notice">Loading live match data…</p>
 
             <div id="matches"></div>
         </main>
@@ -250,56 +251,109 @@ document.getElementById("logoutBtn").onclick = function() {
     window.location.href = "auth.html";
 };
 
-const sportsData = {
-    Football: [
-        {home:"Arsenal", away:"Chelsea", odds:[1.85,3.40,4.10]},
-        {home:"Liverpool", away:"Manchester City", odds:[2.40,3.20,2.60]},
-        {home:"Real Madrid", away:"Barcelona", odds:[2.10,3.30,2.90]}
-    ],
-    Basketball: [
-        {home:"Lakers", away:"Warriors", odds:[1.80,2.00]},
-        {home:"Celtics", away:"Bulls", odds:[1.55,2.30]}
-    ],
-    Tennis: [
-        {home:"Player A", away:"Player B", odds:[1.75,2.15]},
-        {home:"Player C", away:"Player D", odds:[1.90,1.90]}
-    ],
-    Rugby: [
-        {home:"Kenya", away:"South Africa", odds:[2.80,1.40]},
-        {home:"England", away:"France", odds:[1.85,2.00]}
-    ]
+const sportsData = { Football: [], Basketball: [], Tennis: [], Rugby: [] };
+const liveFeedConfig = {
+    Football: { url: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard", market: "threeWay" },
+    Basketball: { url: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard", market: "twoWay" },
+    Tennis: { url: "https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard", market: "twoWay" }
 };
 
 let currentSport = "Football";
 let slip = [];
 
-function renderMatches() {
+async function renderMatches() {
     const container = document.getElementById("matches");
+    const status = document.getElementById("feedStatus");
+    const requestSport = currentSport;
     document.getElementById("sportTitle").textContent = currentSport + " Matches";
     container.innerHTML = "";
+    status.textContent = "Loading live match data…";
 
-    sportsData[currentSport].forEach((match, index) => {
-        const options = currentSport === "Football"
-            ? ["Home Win", "Draw", "Away Win"]
-            : ["Home Win", "Away Win"];
+    const feed = liveFeedConfig[requestSport];
+    if (!feed) {
+        status.textContent = "A live feed is not connected for " + requestSport + " yet.";
+        container.innerHTML = '<p class="notice">Live fixtures and scores are currently available for football, basketball, and tennis.</p>';
+        sportsData[requestSport] = [];
+        return;
+    }
 
+    try {
+        const response = await fetch(feed.url, { cache: "no-store" });
+        if (!response.ok) throw new Error("Score feed returned " + response.status);
+        const data = await response.json();
+        if (requestSport !== currentSport) return;
+
+        const events = (data.events || []).map(event => {
+            const competition = (event.competitions || [])[0] || {};
+            const competitors = competition.competitors || [];
+            const home = competitors.find(team => team.homeAway === "home") || competitors[0] || {};
+            const away = competitors.find(team => team.homeAway === "away") || competitors[1] || {};
+            const type = (competition.status || event.status || {}).type || {};
+            const displayClock = (competition.status || event.status || {}).displayClock || "";
+            const period = (competition.status || event.status || {}).period;
+            const statusText = type.detail || type.description || "Scheduled";
+            const isFootball = requestSport === "Football";
+            return {
+                id: event.id,
+                sport: requestSport,
+                home: home.team?.displayName || home.team?.name || "Home",
+                away: away.team?.displayName || away.team?.name || "Away",
+                homeScore: home.score ?? "",
+                awayScore: away.score ?? "",
+                startsAt: event.date || competition.date || "",
+                statusText,
+                clock: type.state === "in" ? [period ? "Period " + period : "", displayClock].filter(Boolean).join(" · ") : "",
+                odds: isFootball ? [1.90, 3.20, 4.20] : [1.90, 1.90],
+                outcomes: isFootball ? ["Home Win", "Draw", "Away Win"] : ["Home Win", "Away Win"]
+            };
+        });
+
+        sportsData[requestSport] = events;
+        renderLiveCards(container, events);
+        const timestamp = new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+        status.textContent = "Live scores from ESPN · Updated " + timestamp + " · refreshes every 30 seconds. Odds are demo-only.";
+        if (!events.length) container.innerHTML = '<p class="notice">No matches are listed by the feed right now.</p>';
+    } catch (error) {
+        if (requestSport !== currentSport) return;
+        sportsData[requestSport] = [];
+        status.textContent = "Live scores could not be loaded. Please try again shortly.";
+        container.innerHTML = '<p class="notice">The match feed is temporarily unavailable. Your demo balance and bet slip still work.</p>';
+    }
+}
+
+function renderLiveCards(container, events) {
+    container.innerHTML = "";
+    const isFootball = currentSport === "Football";
+    events.forEach((match, index) => {
         const card = document.createElement("div");
         card.className = "match";
 
-        card.innerHTML = `
-            <p class="match-info">${currentSport} • DEMO FIXTURE</p>
-            <h3>${match.home} vs ${match.away}</h3>
-            <div class="odds">
-                ${match.odds.map((odd, i) => `
-                    <button data-index="${index}"
-                            data-outcome="${options[i]}"
-                            data-odd="${odd}">
-                        ${options[i]}<br>${odd.toFixed(2)}
-                    </button>
-                `).join("")}
-            </div>
-        `;
+        const info = document.createElement("p");
+        info.className = "match-info";
+        info.textContent = match.statusText + (match.clock ? " · " + match.clock : "") + " · LIVE DATA";
+        const title = document.createElement("h3");
+        title.textContent = match.home + " " + (match.homeScore === "" ? "vs" : match.homeScore + " –") + " " +
+            (match.awayScore === "" ? "" : match.awayScore + " ") + match.away;
+        const date = document.createElement("p");
+        date.className = "notice";
+        date.textContent = match.startsAt ? new Date(match.startsAt).toLocaleString() : "";
+        const marketLabel = document.createElement("p");
+        marketLabel.className = "notice";
+        marketLabel.textContent = "Demo odds for practice only";
+        const odds = document.createElement("div");
+        odds.className = "odds";
 
+        match.odds.forEach((odd, optionIndex) => {
+            const button = document.createElement("button");
+            button.dataset.index = String(index);
+            button.dataset.outcome = match.outcomes[optionIndex];
+            button.dataset.odd = String(odd);
+            button.type = "button";
+            button.innerHTML = match.outcomes[optionIndex] + "<br>" + odd.toFixed(2) + " demo";
+            odds.appendChild(button);
+        });
+
+        card.append(info, title, date, marketLabel, odds);
         container.appendChild(card);
     });
 }
@@ -395,6 +449,7 @@ document.getElementById("placeBet").addEventListener("click", () => {
 renderMatches();
 renderSlip();
 updateBalance();
+setInterval(() => renderMatches(), 30000);
 </script>
 </body>
 </html>
