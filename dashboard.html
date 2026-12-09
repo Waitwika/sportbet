@@ -169,9 +169,59 @@ footer {
     padding: 30px;
 }
 
+.games-link {
+    color: #00e69a;
+    text-decoration: none;
+    font-weight: bold;
+}
+.demo-games {
+    background: #14232d;
+    border: 1px solid #263d49;
+    border-radius: 12px;
+    padding: 22px;
+    margin: 28px auto;
+}
+.game-tabs {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 16px 0;
+}
+.game-tabs button, .game-panel button {
+    background: #263d49;
+    color: white;
+}
+.game-tabs button.active, .game-panel button.primary {
+    background: #00d98b;
+    color: #06150e;
+}
+.game-panel {
+    background: #172732;
+    border-radius: 10px;
+    padding: 20px;
+    max-width: 620px;
+}
+.game-panel[hidden] { display: none; }
+.game-panel input, .game-panel select {
+    display: block;
+    width: 100%;
+    max-width: 300px;
+    padding: 12px;
+    margin: 10px 0;
+    background: #0b141c;
+    border: 1px solid #526875;
+    color: white;
+    border-radius: 5px;
+}
+.game-result {
+    color: #00e69a;
+    font-size: 24px;
+    font-weight: bold;
+    margin: 16px 0;
+}
 @media(max-width: 750px) {
     .layout { grid-template-columns: 1fr; }
-    header { padding: 15px; }
+    header { padding: 15px; flex-wrap: wrap; gap: 12px; }
 }
 </style>
 </head>
@@ -180,6 +230,7 @@ footer {
 
 <header>
     <div class="logo">BET<span>ZONE</span></div>
+    <a class="games-link" href="#demoGames">DEMO GAMES</a>
     <button class="logout" id="logoutBtn">LOG OUT</button>
 </header>
 
@@ -231,6 +282,45 @@ footer {
 
     </div>
 </div>
+
+<section class="demo-games" id="demoGames">
+    <h2>BETZONE Demo Games</h2>
+    <p class="notice">Practice with your virtual balance only. These are original demo mini-games; no real money is used.</p>
+    <label for="gameStake">Demo stake (KSh)</label>
+    <input id="gameStake" type="number" min="1" step="1" placeholder="Enter demo stake"
+           style="width:100%;max-width:300px;padding:12px;margin:10px 0;background:#0b141c;border:1px solid #526875;color:white;border-radius:5px">
+    <div class="game-tabs" role="tablist" aria-label="Demo games">
+        <button type="button" class="active" data-game="crash" role="tab" aria-selected="true">SkyRush (Crash)</button>
+        <button type="button" data-game="dice" role="tab" aria-selected="false">Lucky Dice</button>
+        <button type="button" data-game="wheel" role="tab" aria-selected="false">Prize Wheel</button>
+    </div>
+
+    <div class="game-panel" data-game-panel="crash" role="tabpanel">
+        <h3>SkyRush</h3>
+        <p>Start a round, then cash out before the multiplier crashes.</p>
+        <div class="game-result" id="crashMultiplier">1.00×</div>
+        <button type="button" class="primary" id="startCrash">START ROUND</button>
+        <button type="button" id="cashOut" disabled>CASH OUT</button>
+        <p id="crashMessage" class="notice" aria-live="polite">Enter a stake to start a demo round.</p>
+    </div>
+
+    <div class="game-panel" data-game-panel="dice" role="tabpanel" hidden>
+        <h3>Lucky Dice</h3>
+        <p>Choose high or low. A correct result returns 1.9× your demo stake.</p>
+        <label for="diceChoice">Your pick</label>
+        <select id="diceChoice"><option value="high">High (4–6)</option><option value="low">Low (1–3)</option></select>
+        <button type="button" class="primary" id="rollDice">ROLL DICE</button>
+        <p id="diceMessage" class="notice" aria-live="polite">Pick a side and roll.</p>
+    </div>
+
+    <div class="game-panel" data-game-panel="wheel" role="tabpanel" hidden>
+        <h3>Prize Wheel</h3>
+        <p>Spin for a demo return between 0× and 3× your stake.</p>
+        <div class="game-result" id="wheelResult">Ready</div>
+        <button type="button" class="primary" id="spinWheel">SPIN WHEEL</button>
+        <p id="wheelMessage" class="notice" aria-live="polite">Set your stake, then spin.</p>
+    </div>
+</section>
 
 <footer>
     BETZONE © 2026 | Sports Demo Platform
@@ -336,7 +426,9 @@ function renderLiveCards(container, events) {
             (match.awayScore === "" ? "" : match.awayScore + " ") + match.away;
         const date = document.createElement("p");
         date.className = "notice";
-        date.textContent = match.startsAt ? new Date(match.startsAt).toLocaleString() : "";
+        date.textContent = match.startsAt
+            ? "Start time (your local time): " + new Date(match.startsAt).toLocaleString(undefined, {dateStyle: "medium", timeStyle: "short"})
+            : "Start time not available";
         const marketLabel = document.createElement("p");
         marketLabel.className = "notice";
         marketLabel.textContent = "Demo odds for practice only";
@@ -449,7 +541,120 @@ document.getElementById("placeBet").addEventListener("click", () => {
 renderMatches();
 renderSlip();
 updateBalance();
+
 setInterval(() => renderMatches(), 30000);
+
+const gameStake = document.getElementById("gameStake");
+let crashRound = null;
+let crashTimer = null;
+let crashMultiplier = 1;
+
+function getGameStake() {
+    const amount = Number(gameStake.value);
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+    if (amount > getBalance()) return null;
+    return amount;
+}
+function spendGameStake(amount) {
+    localStorage.setItem("betzoneBalance", String(getBalance() - amount));
+    updateBalance();
+}
+function addGameReturn(amount) {
+    localStorage.setItem("betzoneBalance", String(getBalance() + amount));
+    updateBalance();
+}
+function endCrashRound(message) {
+    clearInterval(crashTimer);
+    crashTimer = null;
+    crashRound = null;
+    document.getElementById("cashOut").disabled = true;
+    document.getElementById("startCrash").disabled = false;
+    document.querySelectorAll("[data-game]").forEach(tab => tab.disabled = false);
+    document.getElementById("crashMessage").textContent = message;
+}
+document.querySelectorAll("[data-game]").forEach(tab => {
+    tab.addEventListener("click", () => {
+        if (crashRound) return;
+        document.querySelectorAll("[data-game]").forEach(item => {
+            item.classList.toggle("active", item === tab);
+            item.setAttribute("aria-selected", item === tab ? "true" : "false");
+        });
+        document.querySelectorAll("[data-game-panel]").forEach(panel => {
+            panel.hidden = panel.dataset.gamePanel !== tab.dataset.game;
+        });
+    });
+});
+
+document.getElementById("startCrash").addEventListener("click", () => {
+    const message = document.getElementById("crashMessage");
+    const stake = getGameStake();
+    if (!stake) {
+        message.textContent = "Enter a positive stake within your available demo balance.";
+        return;
+    }
+    spendGameStake(stake);
+    crashRound = {
+        stake,
+        started: Date.now(),
+        crashAt: Number((1.15 + Math.random() * 4.85).toFixed(2))
+    };
+    crashMultiplier = 1;
+    document.getElementById("crashMultiplier").textContent = "1.00×";
+    document.getElementById("startCrash").disabled = true;
+    document.getElementById("cashOut").disabled = false;
+    document.querySelectorAll("[data-game]").forEach(tab => tab.disabled = true);
+    message.textContent = "Round in progress. Cash out before the crash.";
+    crashTimer = setInterval(() => {
+        if (!crashRound) return;
+        const elapsed = (Date.now() - crashRound.started) / 1000;
+        crashMultiplier = 1 + elapsed * 0.7;
+        document.getElementById("crashMultiplier").textContent = crashMultiplier.toFixed(2) + "×";
+        if (crashMultiplier >= crashRound.crashAt) {
+            const crashAt = crashRound.crashAt;
+            document.getElementById("crashMultiplier").textContent = crashAt.toFixed(2) + "×";
+            endCrashRound("Crashed at " + crashAt.toFixed(2) + "×. Demo stake lost.");
+        }
+    }, 100);
+});
+document.getElementById("cashOut").addEventListener("click", () => {
+    if (!crashRound) return;
+    const returned = Math.floor(crashRound.stake * crashMultiplier * 100) / 100;
+    addGameReturn(returned);
+    endCrashRound("Cashed out at " + crashMultiplier.toFixed(2) + "×. KSh " +
+        returned.toLocaleString("en-KE", {minimumFractionDigits: 2, maximumFractionDigits: 2}) +
+        " returned to your demo balance.");
+});
+
+function playOneShotGame(multiplier, resultMessage) {
+    const stake = getGameStake();
+    if (!stake) return {error: "Enter a positive stake within your available demo balance."};
+    spendGameStake(stake);
+    const returned = Math.floor(stake * multiplier * 100) / 100;
+    if (returned > 0) addGameReturn(returned);
+    return {stake, returned, resultMessage};
+}
+document.getElementById("rollDice").addEventListener("click", () => {
+    const message = document.getElementById("diceMessage");
+    const choice = document.getElementById("diceChoice").value;
+    const roll = Math.floor(Math.random() * 6) + 1;
+    const won = choice === "high" ? roll >= 4 : roll <= 3;
+    const result = playOneShotGame(won ? 1.9 : 0, "Rolled " + roll + ". " + (won ? "You win!" : "No win this time."));
+    message.textContent = result.error || (result.resultMessage + (won
+        ? " KSh " + result.returned.toLocaleString("en-KE", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " returned."
+        : " Demo stake lost."));
+});
+document.getElementById("spinWheel").addEventListener("click", () => {
+    const message = document.getElementById("wheelMessage");
+    const outcomes = [0, 0, 0.5, 1, 1.5, 2, 3];
+    const multiplier = outcomes[Math.floor(Math.random() * outcomes.length)];
+    const result = playOneShotGame(multiplier, "Wheel landed on " + multiplier.toFixed(1) + "×.");
+    if (result.error) { message.textContent = result.error; return; }
+    document.getElementById("wheelResult").textContent = multiplier.toFixed(1) + "×";
+    message.textContent = result.resultMessage + (result.returned > 0
+        ? " KSh " + result.returned.toLocaleString("en-KE", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " returned."
+        : " Demo stake lost.");
+});
+
 </script>
 </body>
 </html>
