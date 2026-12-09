@@ -26,6 +26,31 @@
         <p>Practice with virtual money. No real betting.</p>
     </section>
 
+    <section class="spin-game" aria-labelledby="spinTitle">
+        <div class="spin-copy">
+            <p class="spin-kicker">BETZONE ARCADE · DEMO ONLY</p>
+            <h2 id="spinTitle">Lucky Spin</h2>
+            <p>Give the wheel a drag or tap spin. Win virtual points for fun.</p>
+            <button id="spinButton" class="spin-button" type="button">SPIN THE WHEEL</button>
+            <p id="spinResult" class="spin-result" aria-live="polite">Ready when you are.</p>
+            <p class="spin-hint">Drag or swipe the wheel to spin it yourself.</p>
+        </div>
+        <div class="wheel-stage">
+            <span class="wheel-pointer" aria-hidden="true"></span>
+            <div id="spinWheel" class="spin-wheel" role="application" aria-label="Draggable prize wheel">
+                <span class="wheel-label" style="--i:0">10<br>PTS</span>
+                <span class="wheel-label" style="--i:1">TRY<br>AGAIN</span>
+                <span class="wheel-label" style="--i:2">25<br>PTS</span>
+                <span class="wheel-label" style="--i:3">0<br>PTS</span>
+                <span class="wheel-label" style="--i:4">50<br>PTS</span>
+                <span class="wheel-label" style="--i:5">10<br>PTS</span>
+                <span class="wheel-label" style="--i:6">100<br>PTS</span>
+                <span class="wheel-label" style="--i:7">5<br>PTS</span>
+                <span class="wheel-center" aria-hidden="true">SPIN</span>
+            </div>
+        </div>
+    </section>
+
     <section class="sports">
         <h2>Choose a Sport</h2>
         <div class="sport-buttons">
@@ -39,6 +64,7 @@
     <div class="layout">
         <section class="matches">
             <h2>Available Matches</h2>
+            <p class="fixture-disclaimer">Real fixtures scheduled for Wednesday, 9 December 2026 · times in East Africa Time (EAT, UTC+3). Demo odds are estimates, not live prices. <a href="https://www.uefa.com/uefachampionsleague/news/02a8-2174c9e9019d-f909a77bd77a-1000--2026-27-champions-league-al/" target="_blank" rel="noreferrer">UEFA fixture list</a> · <a href="https://atpinsight.com/tennis.php/day/2026-12-09" target="_blank" rel="noreferrer">Tennis schedule</a></p>
             <div id="matchList"></div>
         </section>
 
@@ -70,3 +96,4 @@
 <script src="script.js"></script>
 </body>
 </html>
+
