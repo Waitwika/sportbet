@@ -326,4 +326,75 @@ document.getElementById("matches").addEventListener("click", function(event) {
     const match = sportsData[currentSport][Number(button.dataset.index)];
 
     slip = slip.filter(item => item.sport !== currentSport);
+    slip.push({ sport: currentSport, home: match.home, away: match.away, outcome: button.dataset.outcome, odd: Number(button.dataset.odd) });
+    button.classList.add("selected");
+    renderSlip();
+});
 
+function getBalance() {
+    const saved = localStorage.getItem("betzoneBalance");
+    return saved === null ? 10000 : Number(saved);
+}
+function updateBalance() {
+    document.querySelector(".balance").textContent = "KSh " + getBalance().toLocaleString("en-KE", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+function renderSlip() {
+    const list = document.getElementById("slipItems");
+    list.innerHTML = "";
+    if (!slip.length) {
+        list.innerHTML = '<p class="notice">Select an odd to add it to your demo slip.</p>';
+    } else {
+        slip.forEach((item, index) => {
+            const row = document.createElement("div");
+            row.className = "slip-item";
+            const title = document.createElement("div");
+            title.textContent = item.home + " vs " + item.away;
+            const pick = document.createElement("div");
+            pick.textContent = item.outcome + " · " + item.odd.toFixed(2);
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "remove";
+            remove.textContent = "Remove";
+            remove.addEventListener("click", () => { slip.splice(index, 1); renderSlip(); });
+            row.append(title, pick, remove);
+            list.appendChild(row);
+        });
+    }
+    document.getElementById("totalOdds").textContent = slip.reduce((n, item) => n * item.odd, 1).toFixed(2);
+    updatePotential();
+}
+function updatePotential() {
+    const stake = Number(document.getElementById("stake").value);
+    const odds = slip.reduce((n, item) => n * item.odd, 1);
+    const amount = slip.length && Number.isFinite(stake) && stake > 0 ? stake * odds : 0;
+    document.getElementById("potential").textContent = "KSh " + amount.toLocaleString("en-KE", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+document.getElementById("stake").addEventListener("input", updatePotential);
+document.getElementById("placeBet").addEventListener("click", () => {
+    const message = document.getElementById("slipMessage");
+    const stake = Number(document.getElementById("stake").value);
+    message.textContent = "";
+    if (!user) { message.textContent = "Please log in to place a demo bet."; return; }
+    if (!slip.length) { message.textContent = "Choose at least one outcome first."; return; }
+    if (!Number.isFinite(stake) || stake <= 0) { message.textContent = "Enter a demo stake greater than zero."; return; }
+    const balance = getBalance();
+    if (stake > balance) { message.textContent = "Your demo stake is greater than your available demo balance."; return; }
+
+    const odds = slip.reduce((n, item) => n * item.odd, 1);
+    const bets = JSON.parse(localStorage.getItem("betzoneBets") || "[]");
+    bets.unshift({ id: Date.now(), placedAt: new Date().toISOString(), stake, odds, potentialReturn: stake * odds, selections: slip.map(item => ({...item})), status: "Demo bet placed" });
+    localStorage.setItem("betzoneBets", JSON.stringify(bets));
+    localStorage.setItem("betzoneBalance", String(balance - stake));
+    message.textContent = "Demo bet placed successfully. Your stake was deducted from this device's demo balance.";
+    slip = [];
+    document.getElementById("stake").value = "";
+    renderMatches();
+    renderSlip();
+    updateBalance();
+});
+renderMatches();
+renderSlip();
+updateBalance();
+</script>
+</body>
+</html>
